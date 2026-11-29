@@ -1,0 +1,83 @@
+﻿@model UgurEgitim.Models.Course
+
+@{
+    ViewData["Title"] = "Yeni Eğitim Ekle";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">Yeni Eğitim Kaydı Oluştur</h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="Create" method="post" enctype="multipart/form-data">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Title" class="form-label fw-bold"></label>
+                            <input asp-for="Title" class="form-control" placeholder="Örn: ASP.NET Core MVC Eğitimi" />
+                            <span asp-validation-for="Title" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Category" class="form-label fw-bold"></label>
+                            <select asp-for="Category" class="form-select">
+                                <option value="">-- Kategori Seçiniz --</option>
+                                <option value="Web Programlama">Web Programlama</option>
+                                <option value="Yazılım Geliştirme">Yazılım Geliştirme</option>
+                                <option value="Veri Tabanı">Veri Tabanı</option>
+                                <option value="Mobil Uygulama">Mobil Uygulama</option>
+                                <option value="Yapay Zeka & Veri">Yapay Zeka & Veri</option>
+                                <option value="Grafik Tasarım">Grafik Tasarım</option>
+                                <option value="Yabancı Dil">Yabancı Dil</option>
+                                <option value="Ofis Programları">Ofis Programları</option>
+                            </select>
+                            <span asp-validation-for="Category" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="Price" class="form-label fw-bold"></label>
+                            <input asp-for="Price" type="number" step="0.01" class="form-control" placeholder="Örn: 450.00" />
+                            <span asp-validation-for="Price" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="Instructor" class="form-label fw-bold"></label>
+                            <input asp-for="Instructor" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">Eğitim Görseli</label>
+                            <input type="file" name="imageFile" class="form-control" accept="image/*" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ShortDescription" class="form-label fw-bold"></label>
+                        <input asp-for="ShortDescription" class="form-control" placeholder="Kart üzerinde görünecek tek cümlelik özet..." />
+                        <span asp-validation-for="ShortDescription" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label fw-bold"></label>
+                        <textarea asp-for="Description" rows="4" class="form-control" placeholder="Eğitim müfredatı ve detaylı açıklaması..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input asp-for="IsActive" class="form-check-input" checked />
+                        <label asp-for="IsActive" class="form-check-label">Yayında (Aktif)</label>
+                    </div>
+
+                    <div class="d-flex justify-content-between border-top pt-3">
+                        <a asp-action="Index" class="btn btn-secondary">İptal / Listeye Dön</a>
+                        <button type="submit" class="btn btn-success">Eğitimi Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

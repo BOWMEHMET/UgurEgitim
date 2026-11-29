@@ -1,0 +1,68 @@
+﻿@model List<UgurEgitim.Models.Course>
+
+@{
+    ViewData["Title"] = "Sepetim";
+    decimal totalPrice = Model.Sum(c => c.Price);
+}
+
+<h3 class="mb-3"><i class="bi bi-cart3 me-2 text-primary"></i>Sepetim (@Model.Count Eğitim)</h3>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">
+        Sepetinizde henüz bir eğitim bulunmamaktadır. <a asp-action="Index" class="alert-link">Eğitimleri incelemek için tıklayın.</a>
+    </div>
+}
+else
+{
+    <div class="card shadow-sm">
+        <div class="card-body table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 90px;">Görsel</th>
+                        <th>Eğitim Adı</th>
+                        <th>Kategori</th>
+                        <th>Fiyat</th>
+                        <th style="width: 120px;">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                @if (!string.IsNullOrEmpty(item.ImageUrl))
+                                {
+                                    <img src="@item.ImageUrl" class="img-thumbnail" style="width: 70px; height: 50px; object-fit: cover;" />
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Görsel Yok</span>
+                                }
+                            </td>
+                            <td>
+                                <a asp-action="Details" asp-route-id="@item.Id" class="fw-bold text-decoration-none">@item.Title</a>
+                                <div class="small text-muted">@item.ShortDescription</div>
+                            </td>
+                            <td><span class="badge bg-info text-dark">@item.Category</span></td>
+                            <td class="fw-bold text-success">@item.Price.ToString("C2")</td>
+                            <td>
+                                <form asp-action="RemoveFromCart" method="post">
+                                    <input type="hidden" name="courseId" value="@item.Id" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Sepetten Çıkar</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot class="table-light">
+                    <tr>
+                        <td colspan="3" class="text-end fw-bold fs-5">Toplam Tutar:</td>
+                        <td colspan="2" class="fw-bold text-success fs-5">@totalPrice.ToString("C2")</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+}

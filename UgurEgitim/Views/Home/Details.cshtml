@@ -1,0 +1,110 @@
+﻿@model UgurEgitim.Models.Course
+
+@{
+    ViewData["Title"] = Model.Title;
+    bool isFav = ViewBag.IsFavorite ?? false;
+    var displayDate = Model.UpdatedDate.HasValue ? Model.UpdatedDate.Value : Model.CreatedDate;
+}
+
+<div class="mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Eğitimlere Dön
+    </a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-4">
+        <div class="row g-4">
+            <!-- Sol Taraf: Büyük Eğitim Görseli -->
+            <div class="col-md-5">
+                @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                {
+                    <img src="@Model.ImageUrl" alt="@Model.Title" class="img-fluid rounded border w-100" style="max-height: 360px; object-fit: cover;" />
+                }
+                else
+                {
+                    <div class="bg-secondary text-white rounded d-flex align-items-center justify-content-center" style="height: 320px;">
+                        <span>Görsel Eklenmemiş</span>
+                    </div>
+                }
+            </div>
+
+            <!-- Sağ Taraf: Başlık + Kalp, Kısa Açıklama, Fiyat + Sepete Ekle, Tarih ve Detay -->
+            <div class="col-md-7 d-flex flex-column">
+                <div class="mb-2">
+                    <span class="badge bg-info text-dark">@Model.Category</span>
+                    <span class="text-muted small ms-2">Eğitmen: <strong>@Model.Instructor</strong></span>
+                </div>
+
+                <!-- Başlık ve Hemen Sağında Kalp Kutucuğu -->
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <h2 class="fw-bold text-dark mb-1">@Model.Title</h2>
+                    <button type="button"
+                            id="detail-fav-btn"
+                            class="btn btn-outline-danger shadow-sm"
+                            data-id="@Model.Id"
+                            title="Favorilere Ekle / Çıkar">
+                        <i class="bi @(isFav ? "bi-heart-fill text-danger" : "bi-heart") fs-5"></i>
+                    </button>
+                </div>
+
+                <!-- Başlığın Altında Küçük Harflerle Kısa Açıklama -->
+                <p class="text-muted small mb-3">@Model.ShortDescription</p>
+
+                <!-- Büyük Fiyat ve Sağ Tarafında Sepete Ekle Kutucuğu -->
+                <div class="d-flex align-items-center justify-content-between bg-light p-3 rounded border mb-2">
+                    <div>
+                        <span class="text-muted small d-block">Eğitim Ücreti</span>
+                        <span class="display-6 fw-bold text-success">@Model.Price.ToString("C2")</span>
+                    </div>
+                    <button type="button" id="detail-cart-btn" class="btn btn-success btn-lg px-4" data-id="@Model.Id">
+                        <i class="bi bi-cart-plus me-2"></i>Sepete Ekle
+                    </button>
+                </div>
+
+                <!-- Altında Son Güncelleme Tarihi -->
+                <div class="text-muted small mb-3">
+                    <i class="bi bi-clock-history me-1"></i>
+                    Son Güncelleme Tarihi: <strong>@displayDate.ToString("dd.MM.yyyy HH:mm")</strong>
+                </div>
+
+                <!-- Fiyat ve Sepete Ekle Kutucuğunun Altında Eğitim Bilgisi (Detay) -->
+                <div class="border-top pt-3 mt-1">
+                    <h5 class="fw-bold text-dark">Eğitim Bilgisi ve İçeriği</h5>
+                    <p class="text-secondary" style="white-space: pre-line;">@Model.Description</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $("#detail-fav-btn").click(function () {
+                var icon = $(this).find("i");
+                var courseId = $(this).data("id");
+
+                $.post("/Home/ToggleFavoriteAjax", { courseId: courseId }, function (res) {
+                    if (res.success) {
+                        $("#nav-fav-count").text(res.favCount);
+                        if (res.isFavorited) {
+                            icon.removeClass("bi-heart").addClass("bi-heart-fill text-danger");
+                        } else {
+                            icon.removeClass("bi-heart-fill text-danger").addClass("bi-heart");
+                        }
+                    }
+                });
+            });
+
+            $("#detail-cart-btn").click(function () {
+                var courseId = $(this).data("id");
+
+                $.post("/Home/AddToCartAjax", { courseId: courseId }, function (res) {
+                    $("#nav-cart-count").text(res.cartCount);
+                    alert(res.message);
+                });
+            });
+        });
+    </script>
+}
