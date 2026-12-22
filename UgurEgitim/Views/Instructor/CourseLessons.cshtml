@@ -1,0 +1,100 @@
+﻿@model List<UgurEgitim.ViewModels.LessonViewModel>
+
+@{
+    ViewData["Title"] = "Müfredat ve Dersler";
+}
+
+@Html.AntiForgeryToken()
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">@ViewBag.CourseTitle</h4>
+        <small class="text-muted">@ViewBag.CategoryName · <span id="inst-lesson-count">@Model.Count</span> ders</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Panele Dön</a>
+        <a asp-controller="Home" asp-action="Watch" asp-route-id="@ViewBag.CourseId" target="_blank" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-play-circle me-1"></i>İzleme Ekranı
+        </a>
+        <a asp-action="CreateLesson" asp-route-courseId="@ViewBag.CourseId" class="btn btn-brand btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>Yeni Ders Ekle
+        </a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th style="width: 70px;">Sıra</th>
+                    <th>Ders Başlığı</th>
+                    <th>Süre</th>
+                    <th>İçerik Türü</th>
+                    <th>Erişim</th>
+                    <th style="width: 130px;">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-5">Bu eğitime henüz ders eklenmedi.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var l in Model)
+                    {
+                        <tr id="inst-lesson-row-@l.Id">
+                            <td class="fw-bold">#@l.OrderIndex</td>
+                            <td class="fw-semibold">@l.Title</td>
+                            <td>@l.DurationMinutes dk</td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(l.EmbedVideoUrl))
+                                {
+                                    <span class="badge bg-danger"><i class="bi bi-youtube me-1"></i>YouTube</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-light text-dark border">Metin / Not</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="badge @(l.IsFreePreview ? "bg-success" : "bg-secondary")">@(l.IsFreePreview ? "Ücretsiz Önizleme" : "Kayıtlı Öğrenci")</span>
+                            </td>
+                            <td>
+                                <a asp-action="EditLesson" asp-route-id="@l.Id" class="btn btn-warning btn-sm"><i class="bi bi-pencil-square"></i></a>
+                                <button type="button" class="btn btn-danger btn-sm btn-inst-del-lesson" data-id="@l.Id"><i class="bi bi-trash"></i></button>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const token = $('input[name="__RequestVerificationToken"]').val();
+            $(".btn-inst-del-lesson").click(function () {
+                const id = $(this).data("id");
+                if (!confirm("Bu dersi müfredattan silmek istediğinize emin misiniz?")) return;
+                $.post("/Instructor/DeleteLessonAjax", { __RequestVerificationToken: token, id: id }, function (res) {
+                    if (res.success) {
+                        $("#inst-lesson-row-" + id).fadeOut(250, function () {
+                            $(this).remove();
+                            const c = $("#inst-lesson-count");
+                            c.text(Math.max(0, parseInt(c.text(), 10) - 1));
+                        });
+                        window.showSiteToast(res.message, "success");
+                    } else {
+                        window.showSiteToast(res.message, "danger");
+                    }
+                });
+            });
+        });
+    </script>
+}

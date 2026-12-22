@@ -1,0 +1,100 @@
+﻿@model List<UgurEgitim.ViewModels.ReviewViewModel>
+
+@{
+    ViewData["Title"] = "Yorum Moderasyonu";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+@Html.AntiForgeryToken()
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form asp-action="Reviews" method="get" class="row g-2 align-items-center">
+            <div class="col-md-6">
+                <input type="text" name="search" value="@ViewBag.SearchQuery" class="form-control" placeholder="Yorum metni, kullanıcı veya eğitim ara..." />
+            </div>
+            <div class="col-md-3">
+                <select name="rating" class="form-select">
+                    <option value="">Tüm Puanlar</option>
+                    @for (int i = 5; i >= 1; i--)
+                    {
+                        <option value="@i" selected="@(ViewBag.SelectedRating == i)">@i Yıldız</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100">Filtrele</button>
+                <a asp-action="Reviews" class="btn btn-outline-secondary">Temizle</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h6 class="mb-0 fw-bold">Toplam <span id="review-total-count">@Model.Count</span> Yorum</h6>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Eğitim</th>
+                    <th>Kullanıcı</th>
+                    <th>Puan</th>
+                    <th>Yorum</th>
+                    <th>Tarih</th>
+                    <th style="width: 90px;">İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">Yorum bulunamadı.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var r in Model)
+                    {
+                        <tr id="rev-row-@r.Id">
+                            <td class="fw-semibold">@r.CourseTitle</td>
+                            <td class="small">@r.UserFullName<div class="text-muted">@@@r.UserName</div></td>
+                            <td class="star-rating text-nowrap">@(new string('★', r.Rating))@(new string('☆', 5 - r.Rating))</td>
+                            <td class="small">@r.Comment</td>
+                            <td class="small text-muted">@((r.UpdatedDate ?? r.CreatedDate).ToString("dd.MM.yyyy HH:mm"))</td>
+                            <td>
+                                <button type="button" class="btn btn-danger btn-sm btn-del-rev" data-id="@r.Id" title="Sil">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const token = $('input[name="__RequestVerificationToken"]').val();
+            $(".btn-del-rev").click(function () {
+                const id = $(this).data("id");
+                if (!confirm("Bu yorumu silmek istediğinize emin misiniz?")) return;
+                $.post("/Admin/DeleteReviewAjax", { __RequestVerificationToken: token, id: id }, function (res) {
+                    if (res.success) {
+                        $("#rev-row-" + id).fadeOut(300, function () {
+                            $(this).remove();
+                            const c = $("#review-total-count");
+                            c.text(Math.max(0, parseInt(c.text(), 10) - 1));
+                        });
+                    } else {
+                        alert(res.message);
+                    }
+                });
+            });
+        });
+    </script>
+}

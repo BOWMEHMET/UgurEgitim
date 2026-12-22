@@ -1,0 +1,25 @@
+﻿@{
+    ViewData["Title"] = "Erişim Engellendi";
+}
+
+<div class="row justify-content-center mt-5 mb-5">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-danger text-center p-4">
+            <div class="card-body">
+                <i class="bi bi-shield-lock-fill text-danger display-3 mb-3"></i>
+                <h3 class="fw-bold text-dark">Bu Sayfaya Erişim Yetkiniz Yok</h3>
+                <p class="text-muted mt-2 mb-4">
+                    Görüntülemeye çalıştığınız alan yalnızca yetkili kullanıcı hesaplarına açıktır.
+                </p>
+                <div class="d-flex justify-content-center gap-2">
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">
+                        <i class="bi bi-house-door me-1"></i>Ana Sayfaya Dön
+                    </a>
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-outline-secondary">
+                        Farklı Hesapla Giriş Yap
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

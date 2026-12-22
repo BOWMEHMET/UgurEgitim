@@ -1,0 +1,161 @@
+﻿@model UgurEgitim.ViewModels.WatchCourseViewModel
+
+@{
+    ViewData["Title"] = Model.CourseTitle + " — Ders İzle";
+    var currentIndex = Model.ActiveLesson != null ? Model.Lessons.FindIndex(l => l.Id == Model.ActiveLesson.Id) : -1;
+    var prevLesson = currentIndex > 0 ? Model.Lessons[currentIndex - 1] : null;
+    var nextLesson = currentIndex >= 0 && currentIndex < Model.Lessons.Count - 1 ? Model.Lessons[currentIndex + 1] : null;
+    var canViewActive = Model.ActiveLesson != null && (Model.IsEnrolledOrOwner || Model.ActiveLesson.IsFreePreview);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <span class="badge bg-info text-dark mb-1">@Model.CategoryName</span>
+        <h4 class="fw-bold mb-0">@Model.CourseTitle</h4>
+        <small class="text-muted">Eğitmen: @Model.CreatorName · @Model.Lessons.Count ders (@Model.TotalDurationMinutes dk)</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Details" asp-route-id="@Model.CourseId" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Eğitim Detayı
+        </a>
+        @if (Model.IsEnrolledOrOwner)
+        {
+            <a asp-action="MyCourses" class="btn btn-outline-success btn-sm">Eğitimlerim</a>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Sol Video / Ders İçerik Alanı -->
+    <div class="col-lg-8">
+        @if (Model.ActiveLesson == null)
+        {
+            <div class="card border-0 shadow-sm text-center py-5">
+                <div class="card-body">
+                    <i class="bi bi-collection-play fs-1 text-muted d-block mb-2"></i>
+                    <h5 class="fw-bold">Bu eğitimde henüz yayınlanmış ders bulunmuyor.</h5>
+                </div>
+            </div>
+        }
+        else if (!canViewActive)
+        {
+            <div class="card border-0 shadow-sm text-center py-5">
+                <div class="card-body">
+                    <i class="bi bi-lock-fill fs-1 text-warning d-block mb-2"></i>
+                    <h5 class="fw-bold">Bu ders kayıtlı öğrencilere özeldir</h5>
+                    <p class="text-muted small">Tüm derslere sınırsız erişmek için eğitime hemen kaydolabilirsiniz.</p>
+                    <a asp-action="Details" asp-route-id="@Model.CourseId" class="btn btn-brand">Eğitim Sayfasına Git</a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="card border-0 shadow-sm mb-3 overflow-hidden">
+                @if (!string.IsNullOrEmpty(Model.ActiveLesson.EmbedVideoUrl))
+                {
+                    <div class="ratio ratio-16x9 bg-dark">
+                        <iframe src="@Model.ActiveLesson.EmbedVideoUrl"
+                                title="@Model.ActiveLesson.Title"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                allowfullscreen></iframe>
+                    </div>
+                }
+                else
+                {
+                    <div class="p-4 p-md-5 text-white" style="background: linear-gradient(135deg, #1c1d1f, #401b9c);">
+                        <span class="badge bg-warning text-dark mb-2">Okuma / Uygulama Dersi</span>
+                        <h4 class="fw-bold mb-1">Ders #@Model.ActiveLesson.OrderIndex: @Model.ActiveLesson.Title</h4>
+                        <small class="text-white-50"><i class="bi bi-clock me-1"></i>Tahmini süre: @Model.ActiveLesson.DurationMinutes dakika</small>
+                    </div>
+                }
+
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                        <h5 class="fw-bold mb-0">#@Model.ActiveLesson.OrderIndex — @Model.ActiveLesson.Title</h5>
+                        <span class="badge bg-light text-dark border">@Model.ActiveLesson.DurationMinutes dk</span>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.ActiveLesson.TextContent))
+                    {
+                        <div class="border-top pt-3">
+                            <h6 class="fw-bold text-brand mb-2"><i class="bi bi-journal-text me-1"></i>Ders Notları</h6>
+                            <p class="mb-0" style="white-space: pre-line;">@Model.ActiveLesson.TextContent</p>
+                        </div>
+                    }
+                    else if (string.IsNullOrEmpty(Model.ActiveLesson.EmbedVideoUrl))
+                    {
+                        <p class="text-muted small mb-0">Bu ders için henüz ek not girilmemiş.</p>
+                    }
+                </div>
+            </div>
+
+            <!-- Önceki / Sonraki Ders -->
+            <div class="d-flex justify-content-between">
+                @if (prevLesson != null)
+                {
+                    <a asp-action="Watch" asp-route-id="@Model.CourseId" asp-route-lessonId="@prevLesson.Id" class="btn btn-outline-dark btn-sm">
+                        <i class="bi bi-chevron-left me-1"></i>Önceki: @prevLesson.Title
+                    </a>
+                }
+                else
+                {
+                    <span></span>
+                }
+
+                @if (nextLesson != null)
+                {
+                    <a asp-action="Watch" asp-route-id="@Model.CourseId" asp-route-lessonId="@nextLesson.Id" class="btn btn-brand btn-sm">
+                        Sonraki: @nextLesson.Title<i class="bi bi-chevron-right ms-1"></i>
+                    </a>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- Sağ Müfredat Listesi -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-dark text-white py-3">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-list-ul me-2"></i>Ders İçeriği (@Model.Lessons.Count)</h6>
+            </div>
+            <div class="card-body p-2 d-flex flex-column gap-2" style="max-height: 540px; overflow-y: auto;">
+                @foreach (var l in Model.Lessons)
+                {
+                    var isActive = Model.ActiveLesson != null && Model.ActiveLesson.Id == l.Id;
+                    var unlocked = Model.IsEnrolledOrOwner || l.IsFreePreview;
+                    <a asp-action="Watch" asp-route-id="@Model.CourseId" asp-route-lessonId="@l.Id"
+                       class="lesson-item p-2 px-3 text-decoration-none text-dark d-flex justify-content-between align-items-center gap-2 @(isActive ? "active" : "")">
+                        <div class="small">
+                            <div class="fw-semibold">#@l.OrderIndex @l.Title</div>
+                            <div class="text-muted">
+                                @if (!string.IsNullOrEmpty(l.EmbedVideoUrl))
+                                {
+                                    <i class="bi bi-play-btn text-danger me-1"></i>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-file-text me-1"></i>
+                                }
+                                @l.DurationMinutes dk
+                                @if (l.IsFreePreview && !Model.IsEnrolledOrOwner)
+                                {
+                                    <span class="badge bg-success ms-1" style="font-size: 0.65rem;">Önizleme</span>
+                                }
+                            </div>
+                        </div>
+                        <div>
+                            @if (isActive)
+                            {
+                                <i class="bi bi-play-circle-fill text-brand fs-5"></i>
+                            }
+                            else if (!unlocked)
+                            {
+                                <i class="bi bi-lock-fill text-muted"></i>
+                            }
+                        </div>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

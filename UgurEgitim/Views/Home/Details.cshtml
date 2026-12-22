@@ -1,77 +1,284 @@
-﻿@model UgurEgitim.Models.Course
+﻿@model UgurEgitim.ViewModels.CourseDetailViewModel
 
 @{
     ViewData["Title"] = Model.Title;
-    bool isFav = ViewBag.IsFavorite ?? false;
-    var displayDate = Model.UpdatedDate.HasValue ? Model.UpdatedDate.Value : Model.CreatedDate;
+    var filledStars = Model.ReviewCount > 0 ? (int)Math.Round(Model.AverageRating, MidpointRounding.AwayFromZero) : 0;
 }
 
-<div class="mb-3">
-    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-arrow-left me-1"></i>Eğitimlere Dön
-    </a>
-</div>
+@Html.AntiForgeryToken()
 
-<div class="card shadow-sm">
-    <div class="card-body p-4">
-        <div class="row g-4">
-            <!-- Sol Taraf: Büyük Eğitim Görseli -->
-            <div class="col-md-5">
-                @if (!string.IsNullOrEmpty(Model.ImageUrl))
+@if (!Model.IsActive)
+{
+    <div class="alert alert-warning shadow-sm mb-3">
+        <i class="bi bi-eye-slash me-1"></i>Bu eğitim şu anda <strong>pasif (taslak)</strong> durumda. Yalnızca yönetici, eğitmeni veya kayıtlı öğrenciler görüntüleyebilir.
+    </div>
+}
+
+<!-- Üst Koyu Udemy Tarzı Başlık -->
+<div class="hero-banner p-4 p-md-5 mb-4 shadow-sm">
+    <div class="row g-4 align-items-center">
+        <div class="col-lg-8">
+            <div class="mb-2 d-flex flex-wrap gap-2">
+                <span class="badge bg-info text-dark">@Model.CategoryName</span>
+                <span class="badge bg-light text-dark">@Model.Level</span>
+            </div>
+            <h1 class="fw-bold mb-2">@Model.Title</h1>
+            <p class="lead text-white-50 mb-3">@Model.ShortDescription</p>
+            <div class="d-flex flex-wrap align-items-center gap-3 small">
+                @if (Model.ReviewCount > 0)
                 {
-                    <img src="@Model.ImageUrl" alt="@Model.Title" class="img-fluid rounded border w-100" style="max-height: 360px; object-fit: cover;" />
+                    <span>
+                        <strong class="text-warning">@Model.AverageRating.ToString("0.0")</strong>
+                        <span class="text-warning">@(new string('★', filledStars))@(new string('☆', 5 - filledStars))</span>
+                        (@Model.ReviewCount yorum)
+                    </span>
                 }
                 else
                 {
-                    <div class="bg-secondary text-white rounded d-flex align-items-center justify-content-center" style="height: 320px;">
-                        <span>Görsel Eklenmemiş</span>
+                    <span class="text-white-50">Henüz yorum yok</span>
+                }
+                <span><i class="bi bi-people me-1"></i>@Model.EnrollmentCount kayıtlı öğrenci</span>
+                <span><i class="bi bi-play-circle me-1"></i>@Model.Lessons.Count ders · @Model.TotalDurationMinutes dk</span>
+            </div>
+            <div class="small text-white-50 mt-2">
+                Eğitmen: <strong class="text-white">@Model.CreatorName</strong> · Son güncelleme: @((Model.UpdatedDate ?? Model.CreatedDate).ToString("dd.MM.yyyy"))
+            </div>
+        </div>
+        <div class="col-lg-4 text-center">
+            @if (!string.IsNullOrEmpty(Model.ImageUrl))
+            {
+                <img src="@Model.ImageUrl" alt="@Model.Title" class="img-fluid rounded-3 shadow border border-light border-opacity-25" style="max-height: 220px; width: 100%; object-fit: cover;" />
+            }
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Sol Ana Kolon -->
+    <div class="col-lg-8">
+        <!-- Eğitim Açıklaması -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-info-circle me-2 text-brand"></i>Eğitim Hakkında</h5>
+            </div>
+            <div class="card-body">
+                <p class="mb-0" style="white-space: pre-line;">@Model.Description</p>
+            </div>
+        </div>
+
+        <!-- Müfredat / Dersler -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-list-ol me-2 text-brand"></i>Eğitim Müfredatı</h5>
+                <span class="small text-muted">@Model.Lessons.Count ders · toplam @Model.TotalDurationMinutes dk</span>
+            </div>
+            <div class="card-body">
+                @if (Model.Lessons.Count == 0)
+                {
+                    <div class="text-muted small py-2">Bu eğitim için henüz ders eklenmemiştir.</div>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-2">
+                        @foreach (var l in Model.Lessons)
+                        {
+                            var canOpen = Model.IsEnrolled || Model.CanManage || l.IsFreePreview;
+                            <div class="lesson-item p-3 d-flex justify-content-between align-items-center gap-2">
+                                <div class="d-flex align-items-center gap-3">
+                                    <span class="badge bg-dark rounded-pill">@l.OrderIndex</span>
+                                    <div>
+                                        <div class="fw-semibold">
+                                            @l.Title
+                                            @if (l.IsFreePreview && !Model.IsEnrolled)
+                                            {
+                                                <span class="badge bg-success ms-1" style="font-size: 0.7rem;">Ücretsiz Önizleme</span>
+                                            }
+                                        </div>
+                                        <div class="small text-muted">
+                                            @if (!string.IsNullOrEmpty(l.EmbedVideoUrl))
+                                            {
+                                                <i class="bi bi-youtube text-danger me-1"></i>
+                                    
+                                                <span>Video Ders</span>
+                                            }
+                                            else
+                                            {
+                                                <i class="bi bi-file-text me-1"></i>
+                                    
+                                                <span>Okuma / Notlar</span>
+                                            }
+                                            · @l.DurationMinutes dk
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    @if (canOpen)
+                                    {
+                                        <a asp-action="Watch" asp-route-id="@Model.Id" asp-route-lessonId="@l.Id" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-play-fill me-1"></i>@(l.IsFreePreview && !Model.IsEnrolled ? "Önizle" : "İzle")
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small"><i class="bi bi-lock-fill"></i> Kilitli</span>
+                                    }
+                                </div>
+                            </div>
+                        }
                     </div>
                 }
             </div>
+        </div>
 
-            <!-- Sağ Taraf: Başlık + Kalp, Kısa Açıklama, Fiyat + Sepete Ekle, Tarih ve Detay -->
-            <div class="col-md-7 d-flex flex-column">
-                <div class="mb-2">
-                    <span class="badge bg-info text-dark">@Model.Category</span>
-                    <span class="text-muted small ms-2">Eğitmen: <strong>@Model.Instructor</strong></span>
-                </div>
+        <!-- Değerlendirmeler ve Yorumlar -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-chat-square-quote me-2 text-brand"></i>Öğrenci Yorumları (@Model.ReviewCount)</h5>
+                @if (Model.ReviewCount > 0)
+                {
+                    <span class="fw-bold star-rating">★ @Model.AverageRating.ToString("0.0") / 5.0</span>
+                }
+            </div>
+            <div class="card-body">
+                @if (User.Identity != null && User.Identity.IsAuthenticated && (Model.IsEnrolled || Model.CurrentUserReview != null || User.IsInRole("Admin")))
+                {
+                    <form asp-action="SaveReview" method="post" class="border rounded-3 p-3 bg-light mb-4">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="courseId" value="@Model.Id" />
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold mb-0">@(Model.CurrentUserReview != null ? "Yorumunuzu Güncelleyin" : "Bu Eğitimi Değerlendirin")</h6>
+                            <select name="rating" class="form-select form-select-sm w-auto">
+                                @for (int r = 5; r >= 1; r--)
+                                {
+                                    var selected = (Model.CurrentUserReview?.Rating ?? 5) == r;
+                                    <option value="@r" selected="@selected">@r Yıldız @(new string('★', r))</option>
+                                }
+                            </select>
+                        </div>
+                        <textarea name="comment" rows="3" class="form-control mb-2" maxlength="1000" required placeholder="Eğitim hakkındaki deneyiminizi paylaşın...">@(Model.CurrentUserReview?.Comment ?? "")</textarea>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <button type="submit" class="btn btn-brand btn-sm px-4">
+                                <i class="bi bi-send me-1"></i>@(Model.CurrentUserReview != null ? "Güncelle" : "Yorumu Gönder")
+                            </button>
+                        </div>
+                    </form>
 
-                <!-- Başlık ve Hemen Sağında Kalp Kutucuğu -->
-                <div class="d-flex justify-content-between align-items-start gap-3">
-                    <h2 class="fw-bold text-dark mb-1">@Model.Title</h2>
-                    <button type="button"
-                            id="detail-fav-btn"
-                            class="btn btn-outline-danger shadow-sm"
-                            data-id="@Model.Id"
-                            title="Favorilere Ekle / Çıkar">
-                        <i class="bi @(isFav ? "bi-heart-fill text-danger" : "bi-heart") fs-5"></i>
-                    </button>
-                </div>
-
-                <!-- Başlığın Altında Küçük Harflerle Kısa Açıklama -->
-                <p class="text-muted small mb-3">@Model.ShortDescription</p>
-
-                <!-- Büyük Fiyat ve Sağ Tarafında Sepete Ekle Kutucuğu -->
-                <div class="d-flex align-items-center justify-content-between bg-light p-3 rounded border mb-2">
-                    <div>
-                        <span class="text-muted small d-block">Eğitim Ücreti</span>
-                        <span class="display-6 fw-bold text-success">@Model.Price.ToString("C2")</span>
+                    @if (Model.CurrentUserReview != null)
+                    {
+                        <form asp-action="DeleteReview" method="post" class="mb-4 text-end" onsubmit="return confirm('Yorumunuzu silmek istediğinize emin misiniz?');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="courseId" value="@Model.Id" />
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-trash me-1"></i>Yorumumu Sil
+                            </button>
+                        </form>
+                    }
+                }
+                else
+                {
+                    <div class="alert alert-light border small mb-4">
+                        <i class="bi bi-info-circle me-1"></i>Puan ve yorum bırakabilmek için bu eğitime kayıt olmanız gerekir.
                     </div>
-                    <button type="button" id="detail-cart-btn" class="btn btn-success btn-lg px-4" data-id="@Model.Id">
-                        <i class="bi bi-cart-plus me-2"></i>Sepete Ekle
+                }
+
+                @if (Model.Reviews.Count == 0)
+                {
+                    <div class="text-muted small py-2">İlk değerlendirmeyi siz yapabilirsiniz.</div>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-3">
+                        @foreach (var rev in Model.Reviews)
+                        {
+                            <div class="border-bottom pb-3">
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                    <div class="d-flex align-items-center gap-2">
+                                        @if (!string.IsNullOrEmpty(rev.UserProfileImageUrl))
+                                        {
+                                            <img src="@rev.UserProfileImageUrl" alt="@rev.UserFullName" class="avatar-circle" />
+                                        }
+                                        else
+                                        {
+                                            <div class="avatar-circle bg-dark text-white d-flex align-items-center justify-content-center fw-bold small">
+                                                @(rev.UserFullName.Length > 0 ? char.ToUpper(rev.UserFullName[0]) : 'U')
+                                            </div>
+                                        }
+                                        <div>
+                                            <div class="fw-bold small">@rev.UserFullName</div>
+                                            <div class="text-muted" style="font-size: 0.75rem;">@((rev.UpdatedDate ?? rev.CreatedDate).ToString("dd.MM.yyyy HH:mm"))</div>
+                                        </div>
+                                    </div>
+                                    <span class="star-rating text-nowrap">@(new string('★', rev.Rating))@(new string('☆', 5 - rev.Rating))</span>
+                                </div>
+                                <p class="mb-0 small text-dark mt-2">@rev.Comment</p>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Sağ Sabit Satın Alma Kartı -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm sticky-top" style="top: 16px;">
+            <div class="card-body p-4">
+                <div class="fs-2 fw-bold text-dark mb-1">@Model.Price.ToString("C2")</div>
+                <div class="small text-muted mb-3">Ömür boyu erişim (Simülasyon satın alma)</div>
+
+                <div class="d-grid gap-2 mb-3">
+                    @if (Model.IsEnrolled)
+                    {
+                        <div class="alert alert-success py-2 small mb-1 text-center">
+                            <i class="bi bi-check-circle-fill me-1"></i>Bu eğitime kayıtlısınız
+                        </div>
+                        <a asp-action="Watch" asp-route-id="@Model.Id" class="btn btn-success btn-lg fw-semibold">
+                            <i class="bi bi-play-circle me-1"></i>Derse Başla / İzle
+                        </a>
+                    }
+                    else
+                    {
+                        @if (Model.IsInCart)
+                        {
+                            <a asp-action="Cart" class="btn btn-outline-primary btn-lg fw-semibold">
+                                <i class="bi bi-cart-check me-1"></i>Sepete Git
+                            </a>
+                        }
+                        else
+                        {
+                            <button type="button" id="btn-details-cart" class="btn btn-brand btn-lg fw-semibold" data-course-id="@Model.Id">
+                                <i class="bi bi-cart-plus me-1"></i>Sepete Ekle
+                            </button>
+                        }
+
+                        <form asp-action="BuyNow" method="post" onsubmit="return confirm('Simülasyon ödemesiyle bu eğitime hemen kaydolmak istiyor musunuz?');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="courseId" value="@Model.Id" />
+                            <button type="submit" class="btn btn-dark w-100 fw-semibold">
+                                <i class="bi bi-lightning-charge me-1"></i>Hemen Kaydol
+                            </button>
+                        </form>
+                    }
+
+                    <button type="button" id="btn-details-fav" class="btn @(Model.IsFavorite ? "btn-danger" : "btn-outline-danger")" data-course-id="@Model.Id">
+                        <i class="bi @(Model.IsFavorite ? "bi-heart-fill" : "bi-heart") me-1"></i>
+                        <span>@(Model.IsFavorite ? "Favorilerden Çıkar" : "Favorilere Ekle")</span>
                     </button>
+
+                    @if (Model.CanManage)
+                    {
+                        <a asp-controller="Instructor" asp-action="CourseLessons" asp-route-courseId="@Model.Id" class="btn btn-outline-secondary btn-sm mt-2">
+                            <i class="bi bi-gear me-1"></i>Müfredatı Düzenle
+                        </a>
+                    }
                 </div>
 
-                <!-- Altında Son Güncelleme Tarihi -->
-                <div class="text-muted small mb-3">
-                    <i class="bi bi-clock-history me-1"></i>
-                    Son Güncelleme Tarihi: <strong>@displayDate.ToString("dd.MM.yyyy HH:mm")</strong>
-                </div>
-
-                <!-- Fiyat ve Sepete Ekle Kutucuğunun Altında Eğitim Bilgisi (Detay) -->
-                <div class="border-top pt-3 mt-1">
-                    <h5 class="fw-bold text-dark">Eğitim Bilgisi ve İçeriği</h5>
-                    <p class="text-secondary" style="white-space: pre-line;">@Model.Description</p>
+                <hr />
+                <div class="small text-muted d-flex flex-column gap-2">
+                    <div><i class="bi bi-play-btn me-2 text-dark"></i>@Model.Lessons.Count ders (@Model.TotalDurationMinutes dakika)</div>
+                    <div><i class="bi bi-bar-chart me-2 text-dark"></i>Seviye: @Model.Level</div>
+                    <div><i class="bi bi-heart me-2 text-danger"></i>@Model.FavoriteCount kişi favoriledi</div>
+                    <div><i class="bi bi-person-badge me-2 text-dark"></i>Eğitmen: @Model.CreatorName</div>
                 </div>
             </div>
         </div>
@@ -81,28 +288,52 @@
 @section Scripts {
     <script>
         $(document).ready(function () {
-            $("#detail-fav-btn").click(function () {
-                var icon = $(this).find("i");
-                var courseId = $(this).data("id");
+            const token = $('input[name="__RequestVerificationToken"]').val();
 
-                $.post("/Home/ToggleFavoriteAjax", { courseId: courseId }, function (res) {
+            $("#btn-details-fav").click(function () {
+                const btn = $(this);
+                const courseId = btn.data("course-id");
+                $.post("/Home/ToggleFavoriteAjax", { __RequestVerificationToken: token, courseId: courseId }, function (res) {
+                    if (res.requireLogin) {
+                        window.showSiteToast(res.message, "warning");
+                        setTimeout(() => window.location.href = "/Account/Login?returnUrl=" + encodeURIComponent(window.location.pathname), 800);
+                        return;
+                    }
                     if (res.success) {
                         $("#nav-fav-count").text(res.favCount);
-                        if (res.isFavorited) {
-                            icon.removeClass("bi-heart").addClass("bi-heart-fill text-danger");
+                        if (res.isFavorite) {
+                            btn.removeClass("btn-outline-danger").addClass("btn-danger");
+                            btn.find("i").removeClass("bi-heart").addClass("bi-heart-fill");
+                            btn.find("span").text("Favorilerden Çıkar");
+                            window.showSiteToast(res.message, "success");
                         } else {
-                            icon.removeClass("bi-heart-fill text-danger").addClass("bi-heart");
+                            btn.removeClass("btn-danger").addClass("btn-outline-danger");
+                            btn.find("i").removeClass("bi-heart-fill").addClass("bi-heart");
+                            btn.find("span").text("Favorilere Ekle");
+                            window.showSiteToast(res.message, "info");
                         }
+                    } else {
+                        window.showSiteToast(res.message, "danger");
                     }
                 });
             });
 
-            $("#detail-cart-btn").click(function () {
-                var courseId = $(this).data("id");
-
-                $.post("/Home/AddToCartAjax", { courseId: courseId }, function (res) {
-                    $("#nav-cart-count").text(res.cartCount);
-                    alert(res.message);
+            $("#btn-details-cart").click(function () {
+                const btn = $(this);
+                const courseId = btn.data("course-id");
+                $.post("/Home/AddToCartAjax", { __RequestVerificationToken: token, courseId: courseId }, function (res) {
+                    if (res.requireLogin) {
+                        window.showSiteToast(res.message, "warning");
+                        setTimeout(() => window.location.href = "/Account/Login?returnUrl=" + encodeURIComponent(window.location.pathname), 800);
+                        return;
+                    }
+                    if (res.success) {
+                        $("#nav-cart-count").text(res.cartCount);
+                        btn.replaceWith('<a href="/Home/Cart" class="btn btn-outline-primary btn-lg fw-semibold"><i class="bi bi-cart-check me-1"></i>Sepete Git</a>');
+                        window.showSiteToast(res.message, "success");
+                    } else {
+                        window.showSiteToast(res.message, "info");
+                    }
                 });
             });
         });

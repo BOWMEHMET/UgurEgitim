@@ -1,0 +1,143 @@
+﻿@model List<UgurEgitim.ViewModels.RoleViewModel>
+
+@{
+    ViewData["Title"] = "Roller ve Yetkiler";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+@Html.AntiForgeryToken()
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-dark text-white py-3">
+                <h6 class="mb-0"><i class="bi bi-plus-circle me-2"></i>Yeni Rol Oluştur</h6>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted">
+                    ASP.NET Core Identity <code>RoleManager</code> ile veritabanına (<code>AspNetRoles</code>) yeni özel rol ekleyebilirsiniz.
+                </p>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Rol Adı</label>
+                    <input type="text" id="new-role-name" class="form-control" placeholder="Örn: Moderator" />
+                </div>
+                <div id="role-form-error" class="text-danger small mb-2"></div>
+                <button type="button" id="btn-add-role" class="btn btn-brand w-100">
+                    <i class="bi bi-shield-plus me-1"></i>Rolü Ekle
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold">Sistemdeki Roller (<span id="role-total-count">@Model.Count</span>)</h6>
+                <small class="text-muted">Temel roller koruma altındadır.</small>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="roles-table">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Rol Adı</th>
+                            <th>Tür</th>
+                            <th class="text-center">Kullanıcı Sayısı</th>
+                            <th style="width: 110px;">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var role in Model)
+                        {
+                            <tr id="role-row-@role.Id">
+                                <td class="fw-bold">@role.Name</td>
+                                <td>
+                                    @if (role.IsSystemRole)
+                                    {
+                                        <span class="badge bg-dark">Sistem Rolü</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-info text-dark">Özel Rol</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-primary rounded-pill">@role.UserCount</span>
+                                </td>
+                                <td>
+                                    @if (role.IsSystemRole)
+                                    {
+                                        <span class="text-muted small"><i class="bi bi-lock"></i> Korumalı</span>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn btn-danger btn-sm btn-delete-role" data-id="@role.Id">
+                                            <i class="bi bi-trash"></i> Sil
+                                        </button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const token = $('input[name="__RequestVerificationToken"]').val();
+
+            $("#btn-add-role").click(function () {
+                const name = $("#new-role-name").val();
+                $.post("/Admin/CreateRoleAjax", {
+                    __RequestVerificationToken: token,
+                    roleName: name
+                }, function (res) {
+                    if (res.success) {
+                        $("#role-form-error").text("");
+                        $("#new-role-name").val("");
+                        const safeName = escapeHtml(res.role.name);
+                        const rowHtml = `
+                            <tr id="role-row-${res.role.id}">
+                                <td class="fw-bold">${safeName}</td>
+                                <td><span class="badge bg-info text-dark">Özel Rol</span></td>
+                                <td class="text-center"><span class="badge bg-primary rounded-pill">0</span></td>
+                                <td>
+                                    <button type="button" class="btn btn-danger btn-sm btn-delete-role" data-id="${res.role.id}">
+                                        <i class="bi bi-trash"></i> Sil
+                                    </button>
+                                </td>
+                            </tr>`;
+                        $("#roles-table tbody").append(rowHtml);
+                        const c = $("#role-total-count");
+                        c.text(parseInt(c.text(), 10) + 1);
+                    } else {
+                        $("#role-form-error").text(res.message);
+                    }
+                });
+            });
+
+            $(document).on("click", ".btn-delete-role", function () {
+                const id = $(this).data("id");
+                if (!confirm("Bu özel rolü silmek istediğinize emin misiniz?")) return;
+
+                $.post("/Admin/DeleteRoleAjax", {
+                    __RequestVerificationToken: token,
+                    id: id
+                }, function (res) {
+                    if (res.success) {
+                        $("#role-row-" + id).fadeOut(300, function () {
+                            $(this).remove();
+                            const c = $("#role-total-count");
+                            c.text(Math.max(0, parseInt(c.text(), 10) - 1));
+                        });
+                    } else {
+                        alert(res.message);
+                    }
+                });
+            });
+        });
+    </script>
+}

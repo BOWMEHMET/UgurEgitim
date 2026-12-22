@@ -1,0 +1,97 @@
+﻿@model UgurEgitim.ViewModels.CourseFormViewModel
+
+@{
+    ViewData["Title"] = "Eğitimi Düzenle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-warning text-dark py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h5 class="mb-0"><i class="bi bi-pencil-square me-2"></i>Eğitimi Düzenle</h5>
+                <a asp-action="CourseLessons" asp-route-courseId="@Model.Id" class="btn btn-dark btn-sm">
+                    <i class="bi bi-list-ol me-1"></i>Dersleri Yönet (@ViewBag.LessonCount)
+                </a>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="EditCourse" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Id" />
+                    <input type="hidden" asp-for="ImageUrl" />
+                    <input type="hidden" asp-for="CreatedDate" />
+
+                    <div class="row">
+                        <div class="col-md-7 mb-3">
+                            <label asp-for="Title" class="form-label fw-bold"></label>
+                            <input asp-for="Title" class="form-control" />
+                            <span asp-validation-for="Title" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-5 mb-3">
+                            <label asp-for="CategoryId" class="form-label fw-bold"></label>
+                            <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select">
+                                <option value="">-- Kategori Seçiniz --</option>
+                            </select>
+                            <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="Price" class="form-label fw-bold"></label>
+                            <input asp-for="Price" type="text" inputmode="decimal" class="form-control" />
+                            <span asp-validation-for="Price" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="Level" class="form-label fw-bold"></label>
+                            <select asp-for="Level" class="form-select">
+                                <option value="Tüm Seviyeler">Tüm Seviyeler</option>
+                                <option value="Başlangıç">Başlangıç</option>
+                                <option value="Orta Seviye">Orta Seviye</option>
+                                <option value="İleri Seviye">İleri Seviye</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="ImageFile" class="form-label fw-bold">Görseli Değiştir (Maks. 3 MB)</label>
+                            <input asp-for="ImageFile" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp,.gif" />
+                            <span asp-validation-for="ImageFile" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                    {
+                        <div class="mb-3">
+                            <label class="form-label d-block small text-muted">Mevcut Kapak:</label>
+                            <img src="@Model.ImageUrl" alt="Mevcut Görsel" class="img-thumbnail" style="max-height: 110px;" />
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label asp-for="ShortDescription" class="form-label fw-bold"></label>
+                        <input asp-for="ShortDescription" class="form-control" />
+                        <span asp-validation-for="ShortDescription" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label fw-bold"></label>
+                        <textarea asp-for="Description" rows="5" class="form-control"></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input asp-for="IsActive" class="form-check-input" />
+                        <label asp-for="IsActive" class="form-check-label fw-semibold"></label>
+                    </div>
+
+                    <div class="d-flex justify-content-between border-top pt-3">
+                        <a asp-action="Index" class="btn btn-outline-secondary">Panele Dön</a>
+                        <button type="submit" class="btn btn-warning px-4 fw-semibold">Değişiklikleri Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

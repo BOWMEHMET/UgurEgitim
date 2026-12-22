@@ -1,54 +1,141 @@
-﻿@model List<UgurEgitim.Models.Course>
+﻿@model List<UgurEgitim.ViewModels.CourseCardViewModel>
 
 @{
-    ViewData["Title"] = "Favori Eğitimlerim";
+    ViewData["Title"] = "Favorilerim";
 }
 
-<h3 class="mb-3"><i class="bi bi-heart-fill me-2 text-danger"></i>Favori Eğitimlerim (@Model.Count Eğitim)</h3>
+@Html.AntiForgeryToken()
 
-@if (Model.Count == 0)
-{
-    <div class="alert alert-info">
-        Favorilerinize henüz bir eğitim eklemediniz. <a asp-action="Index" class="alert-link">Eğitimleri incelemek için tıklayın.</a>
-    </div>
-}
-else
-{
-    <div class="row">
-        @foreach (var item in Model)
-        {
-            <div class="col-md-4 mb-4">
-                <div class="card h-100 shadow-sm">
-                    @if (!string.IsNullOrEmpty(item.ImageUrl))
-                    {
-                        <img src="@item.ImageUrl" class="card-img-top" alt="@item.Title" style="height: 180px; object-fit: cover;" />
-                    }
-                    <div class="card-body d-flex flex-column">
-                        <div class="mb-2">
-                            <span class="badge bg-info text-dark">@item.Category</span>
-                        </div>
-                        <h5 class="card-title">@item.Title</h5>
-                        <p class="card-text text-secondary small flex-grow-1">@item.ShortDescription</p>
-                        <div class="fw-bold text-success fs-5 mb-2">@item.Price.ToString("C2")</div>
-                        <div class="d-flex gap-2 pt-2 border-top">
-                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm w-50">Eğitim Detay</a>
-                            <button type="button" class="btn btn-success btn-sm w-50 btn-add-cart" data-id="@item.Id">Sepete Ekle</button>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3 class="fw-bold mb-0"><i class="bi bi-heart-fill text-danger me-2"></i>Favorilerim (<span id="fav-page-count">@Model.Count</span> Eğitim)</h3>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Eğitimlere Dön</a>
+</div>
+
+<div id="favorites-content">
+    @if (Model.Count == 0)
+    {
+        <div class="card border-0 shadow-sm text-center py-5">
+            <div class="card-body">
+                <i class="bi bi-heart fs-1 text-muted d-block mb-2"></i>
+                <h5 class="fw-bold">Henüz favori eğitiminiz yok.</h5>
+                <p class="text-muted small">Daha sonra incelemek istediğiniz eğitimlerde kalp simgesine tıklayabilirsiniz.</p>
+                <a asp-action="Index" class="btn btn-brand px-4">Eğitimleri İncele</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4" id="favorites-grid">
+            @foreach (var item in Model)
+            {
+                <div class="col-md-6 col-lg-4" id="fav-card-@item.Id">
+                    <div class="card course-card h-100 shadow-sm position-relative">
+                        <button type="button"
+                                class="fav-fab position-absolute top-0 end-0 m-2 btn-remove-fav shadow-sm"
+                                data-course-id="@item.Id"
+                                title="Favorilerden Çıkar">
+                            <i class="bi bi-heart-fill text-danger fs-6"></i>
+                        </button>
+
+                        <a asp-action="Details" asp-route-id="@item.Id">
+                            @if (!string.IsNullOrEmpty(item.ImageUrl))
+                            {
+                                <img src="@item.ImageUrl" alt="@item.Title" class="course-card-img" />
+                            }
+                            else
+                            {
+                                <div class="course-card-img d-flex align-items-center justify-content-center text-white fw-bold"
+                                     style="background: linear-gradient(135deg, #be185d, #7c3aed);">
+                                    @item.CategoryName
+                                </div>
+                            }
+                        </a>
+
+                        <div class="card-body d-flex flex-column">
+                            <span class="badge bg-light text-brand border align-self-start mb-2">@item.CategoryName</span>
+                            <h6 class="fw-bold mb-1">
+                                <a asp-action="Details" asp-route-id="@item.Id" class="text-dark text-decoration-none">@item.Title</a>
+                            </h6>
+                            <div class="small text-muted mb-2">@item.CreatorName</div>
+                            <p class="small text-secondary flex-grow-1 mb-3">@item.ShortDescription</p>
+                            <div class="d-flex justify-content-between align-items-center border-top pt-3">
+                                <span class="fs-5 fw-bold text-dark">@item.Price.ToString("C2")</span>
+                                @if (item.IsEnrolled)
+                                {
+                                    <a asp-action="Watch" asp-route-id="@item.Id" class="btn btn-success btn-sm px-3">
+                                        <i class="bi bi-play-fill me-1"></i>İzle
+                                    </a>
+                                }
+                                else if (item.IsInCart)
+                                {
+                                    <a asp-action="Cart" class="btn btn-outline-primary btn-sm px-3">
+                                        <i class="bi bi-cart-check me-1"></i>Sepette
+                                    </a>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn-brand btn-sm px-3 btn-fav-add-cart" data-course-id="@item.Id">
+                                        <i class="bi bi-cart-plus me-1"></i>Sepete Ekle
+                                    </button>
+                                }
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
-        }
-    </div>
-}
+            }
+        </div>
+    }
+</div>
 
 @section Scripts {
     <script>
         $(document).ready(function () {
-            $(".btn-add-cart").click(function () {
-                var courseId = $(this).data("id");
-                $.post("/Home/AddToCartAjax", { courseId: courseId }, function (res) {
-                    $("#nav-cart-count").text(res.cartCount);
-                    alert(res.message);
+            const token = $('input[name="__RequestVerificationToken"]').val();
+
+            $(".btn-remove-fav").click(function () {
+                const courseId = $(this).data("course-id");
+                $.post("/Home/ToggleFavoriteAjax", {
+                    __RequestVerificationToken: token,
+                    courseId: courseId
+                }, function (res) {
+                    if (res.success) {
+                        $("#fav-card-" + courseId).fadeOut(250, function () {
+                            $(this).remove();
+                            $("#nav-fav-count").text(res.favCount);
+                            $("#fav-page-count").text(res.favCount);
+                            if (res.favCount === 0) {
+                                $("#favorites-content").html(`
+                                    <div class="card border-0 shadow-sm text-center py-5">
+                                        <div class="card-body">
+                                            <i class="bi bi-heart fs-1 text-muted d-block mb-2"></i>
+                                            <h5 class="fw-bold">Henüz favori eğitiminiz yok.</h5>
+                                            <p class="text-muted small">Daha sonra incelemek istediğiniz eğitimlerde kalp simgesine tıklayabilirsiniz.</p>
+                                            <a href="/Home/Index" class="btn btn-brand px-4">Eğitimleri İncele</a>
+                                        </div>
+                                    </div>`);
+                            }
+                        });
+                        window.showSiteToast(res.message, "info");
+                    } else {
+                        window.showSiteToast(res.message, "danger");
+                    }
+                });
+            });
+
+            $(".btn-fav-add-cart").click(function () {
+                const btn = $(this);
+                const courseId = btn.data("course-id");
+                $.post("/Home/AddToCartAjax", {
+                    __RequestVerificationToken: token,
+                    courseId: courseId
+                }, function (res) {
+                    if (res.success) {
+                        $("#nav-cart-count").text(res.cartCount);
+                        btn.replaceWith('<a href="/Home/Cart" class="btn btn-outline-primary btn-sm px-3"><i class="bi bi-cart-check me-1"></i>Sepette</a>');
+                        window.showSiteToast(res.message, "success");
+                    } else {
+                        window.showSiteToast(res.message, "info");
+                    }
                 });
             });
         });

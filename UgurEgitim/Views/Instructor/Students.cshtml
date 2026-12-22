@@ -1,0 +1,76 @@
+﻿@model List<UgurEgitim.ViewModels.ActivityItemViewModel>
+
+@{
+    ViewData["Title"] = "Kayıtlı Öğrencilerim";
+    var myCourses = ViewBag.MyCourses as List<SelectListItem> ?? new();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h3 class="fw-bold mb-1"><i class="bi bi-people text-brand me-2"></i>Kayıtlı Öğrencilerim</h3>
+        <small class="text-muted">Toplam <strong>@Model.Count</strong> kayıt · Toplam gelir: <strong class="text-success">@(((decimal)(ViewBag.TotalRevenue ?? 0m)).ToString("C2"))</strong></small>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Eğitmen Paneline Dön</a>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form asp-action="Students" method="get" class="row g-2 align-items-center">
+            <div class="col-md-8">
+                <select name="courseId" class="form-select">
+                    <option value="">Tüm Eğitimlerim</option>
+                    @foreach (var c in myCourses)
+                    {
+                        <option value="@c.Value" selected="@(ViewBag.SelectedCourseId?.ToString() == c.Value)">@c.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-brand w-100">Filtrele</button>
+                <a asp-action="Students" class="btn btn-outline-secondary">Temizle</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Öğrenci</th>
+                    <th>E-Posta</th>
+                    <th>Eğitim</th>
+                    <th>Kategori</th>
+                    <th>Ödenen Tutar</th>
+                    <th>Kayıt Tarihi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-5">Henüz kayıtlı öğrenci bulunmuyor.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@item.UserFullName</div>
+                                <small class="text-muted">@@@item.UserName</small>
+                            </td>
+                            <td class="small">@item.UserEmail</td>
+                            <td class="fw-semibold">@item.CourseTitle</td>
+                            <td><span class="badge bg-info text-dark">@item.CategoryName</span></td>
+                            <td class="fw-bold text-success">@item.CoursePrice.ToString("C2")</td>
+                            <td class="small">@item.AddedDate.ToString("dd.MM.yyyy HH:mm")</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

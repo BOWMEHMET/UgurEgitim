@@ -1,0 +1,135 @@
+﻿@model List<UgurEgitim.ViewModels.ActivityItemViewModel>
+
+@{
+    ViewData["Title"] = "Satış, Sepet ve Favori Takibi";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Toplam Kayıt / Satış</div>
+                    <div class="fs-3 fw-bold text-success">@ViewBag.TotalEnrollCount</div>
+                </div>
+                <i class="bi bi-bag-check fs-2 text-success opacity-50"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Toplam Ciro</div>
+                    <div class="fs-5 fw-bold text-dark">@(((decimal)(ViewBag.TotalRevenue ?? 0m)).ToString("C2"))</div>
+                </div>
+                <i class="bi bi-cash-stack fs-2 text-primary opacity-50"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Sepette Bekleyen</div>
+                    <div class="fs-3 fw-bold text-warning">@ViewBag.TotalCartCount</div>
+                </div>
+                <i class="bi bi-cart3 fs-2 text-warning opacity-50"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Toplam Favori</div>
+                    <div class="fs-3 fw-bold text-danger">@ViewBag.TotalFavCount</div>
+                </div>
+                <i class="bi bi-heart-fill fs-2 text-danger opacity-50"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form asp-action="Activities" method="get" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <input type="text" name="search" value="@ViewBag.SearchQuery" class="form-control" placeholder="Kullanıcı, e-posta, eğitim veya kategori ara..." />
+            </div>
+            <div class="col-md-4">
+                <select name="type" class="form-select">
+                    <option value="">Tümü (Kayıt + Sepet + Favori)</option>
+                    <option value="Kayıt" selected="@(ViewBag.SelectedType == "Kayıt")">Yalnızca Satın Alınan / Kayıt</option>
+                    <option value="Sepet" selected="@(ViewBag.SelectedType == "Sepet")">Yalnızca Sepete Eklenenler</option>
+                    <option value="Favori" selected="@(ViewBag.SelectedType == "Favori")">Yalnızca Favoriye Eklenenler</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100">Filtrele</button>
+                <a asp-action="Activities" class="btn btn-outline-secondary">Temizle</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h6 class="mb-0 fw-bold">Etkileşim ve Satış Kayıtları (@Model.Count)</h6>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Tür</th>
+                    <th>Kullanıcı</th>
+                    <th>E-Posta</th>
+                    <th>Eğitim Adı</th>
+                    <th>Kategori</th>
+                    <th>Tutar / Fiyat</th>
+                    <th>Tarih</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">Kayıt bulunamadı.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                @if (item.ActivityType == "Kayıt")
+                                {
+                                    <span class="badge bg-success"><i class="bi bi-bag-check me-1"></i>Kayıt</span>
+                                }
+                                else if (item.ActivityType == "Sepet")
+                                {
+                                    <span class="badge bg-warning text-dark"><i class="bi bi-cart3 me-1"></i>Sepet</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger"><i class="bi bi-heart-fill me-1"></i>Favori</span>
+                                }
+                            </td>
+                            <td>
+                                <a asp-action="UserDetail" asp-route-id="@item.UserId" class="fw-semibold text-decoration-none">@item.UserFullName</a>
+                                <div class="small text-muted">@@@item.UserName</div>
+                            </td>
+                            <td class="small">@item.UserEmail</td>
+                            <td class="fw-semibold">@item.CourseTitle</td>
+                            <td><span class="badge bg-info text-dark">@item.CategoryName</span></td>
+                            <td class="fw-bold text-success">@item.CoursePrice.ToString("C2")</td>
+                            <td class="small">@item.AddedDate.ToString("dd.MM.yyyy HH:mm")</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

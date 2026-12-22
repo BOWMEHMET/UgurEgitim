@@ -1,0 +1,204 @@
+﻿@model List<UgurEgitim.ViewModels.AdminUserViewModel>
+
+@{
+    ViewData["Title"] = "Kullanıcılar";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    string currentUserId = ViewBag.CurrentUserId ?? "";
+    var allRoles = ViewBag.AllRoles as List<string> ?? new List<string> { "Admin", "Instructor", "User" };
+}
+
+@Html.AntiForgeryToken()
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form asp-action="Users" method="get" class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <input type="text" name="search" value="@ViewBag.SearchQuery" class="form-control" placeholder="Ad soyad, kullanıcı adı veya e-posta ara..." />
+            </div>
+            <div class="col-md-3">
+                <select name="role" class="form-select">
+                    <option value="">Tüm Roller</option>
+                    @foreach (var r in allRoles)
+                    {
+                        var label = r == "Admin" ? "Admin" : r == "Instructor" ? "Eğitmen" : r == "User" ? "Öğrenci" : r;
+                        <option value="@r" selected="@(ViewBag.SelectedRole == r)">@label</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select">
+                    <option value="">Tüm Durumlar</option>
+                    <option value="active" selected="@(ViewBag.SelectedStatus == "active")">Aktif</option>
+                    <option value="locked" selected="@(ViewBag.SelectedStatus == "locked")">Kilitli</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-funnel me-1"></i>Filtrele</button>
+                <a asp-action="Users" class="btn btn-outline-secondary">Temizle</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h6 class="mb-0 fw-bold">Kayıtlı Kullanıcılar (<span id="user-total-count">@Model.Count</span>)</h6>
+        <a asp-action="Roles" class="btn btn-outline-dark btn-sm"><i class="bi bi-shield-lock me-1"></i>Rolleri Yönet</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Kullanıcı</th>
+                    <th>E-Posta</th>
+                    <th>Kayıt / Son Aktif</th>
+                    <th class="text-center">Eğitim / Kayıt / Sepet / Fav</th>
+                    <th>Durum</th>
+                    <th style="width: 210px;">Rol (Yetki)</th>
+                    <th style="width: 145px;">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">Filtreye uygun kullanıcı bulunamadı.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var user in Model)
+                    {
+                        var isSelf = user.Id == currentUserId;
+                        <tr id="user-row-@user.Id">
+                            <td>
+                                <a asp-action="UserDetail" asp-route-id="@user.Id" class="fw-bold text-decoration-none">@user.FullName</a>
+                                @if (isSelf)
+                                {
+                                    <span class="badge bg-secondary ms-1">Siz</span>
+                                }
+                                <div class="small text-muted">@@@user.UserName</div>
+                            </td>
+                            <td class="small">@user.Email</td>
+                            <td class="small">
+                                <div><span class="text-muted">K:</span> @user.CreatedDate.ToString("dd.MM.yyyy HH:mm")</div>
+                                <div><span class="text-muted">A:</span> @(user.LastActiveDate.HasValue? user.LastActiveDate.Value.ToString("dd.MM.yyyy HH:mm") : "-")</div>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-dark" title="Oluşturduğu Eğitim">@user.CourseCount</span>
+                                <span class="badge bg-success" title="Satın Aldığı / Kayıt">@user.EnrollmentCount</span>
+                                <span class="badge bg-warning text-dark" title="Sepet">@user.CartCount</span>
+                                <span class="badge bg-danger" title="Favori">@user.FavoriteCount</span>
+                            </td>
+                            <td>
+                                <span id="lock-badge-@user.Id" class="badge @(user.IsLockedOut ? "bg-danger" : "bg-success")">
+                                    @(user.IsLockedOut ? "Kilitli" : "Aktif")
+                                </span>
+                            </td>
+                            <td>
+                                <div class="d-flex gap-1 align-items-center">
+                                    <select class="form-select form-select-sm role-select" data-user-id="@user.Id" @(isSelf ? "disabled" : "")>
+                                        @foreach (var r in allRoles)
+                                        {
+                                            var label = r == "Admin" ? "Admin" : r == "Instructor" ? "Eğitmen" : r == "User" ? "Öğrenci" : r;
+                                            <option value="@r" selected="@(user.Role == r)">@label</option>
+                                        }
+                                    </select>
+                                    @if (!isSelf)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-primary btn-save-role" data-user-id="@user.Id" title="Rolü Kaydet">
+                                            <i class="bi bi-check-lg"></i>
+                                        </button>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                <a asp-action="UserDetail" asp-route-id="@user.Id" class="btn btn-outline-info btn-sm" title="Detay">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                @if (!isSelf)
+                                {
+                                    <button type="button"
+                                            class="btn @(user.IsLockedOut ? "btn-success" : "btn-warning") btn-sm btn-toggle-lock"
+                                            data-user-id="@user.Id"
+                                            title="@(user.IsLockedOut ? "Kilidi Aç" : "Hesabı Kilitle")">
+                                        <i class="bi @(user.IsLockedOut ? "bi-unlock" : "bi-lock")"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-danger btn-sm btn-delete-user" data-user-id="@user.Id" title="Sil">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const token = $('input[name="__RequestVerificationToken"]').val();
+
+            $(".btn-save-role").click(function () {
+                const userId = $(this).data("user-id");
+                const newRole = $(`.role-select[data-user-id='${userId}']`).val();
+
+                $.post("/Admin/ChangeUserRoleAjax", {
+                    __RequestVerificationToken: token,
+                    userId: userId,
+                    newRole: newRole
+                }, function (res) {
+                    alert(res.message);
+                });
+            });
+
+            $(".btn-toggle-lock").click(function () {
+                const btn = $(this);
+                const userId = btn.data("user-id");
+
+                $.post("/Admin/ToggleLockoutAjax", {
+                    __RequestVerificationToken: token,
+                    userId: userId
+                }, function (res) {
+                    if (res.success) {
+                        const badge = $("#lock-badge-" + userId);
+                        if (res.isLockedOut) {
+                            badge.removeClass("bg-success").addClass("bg-danger").text("Kilitli");
+                            btn.removeClass("btn-warning").addClass("btn-success").attr("title", "Kilidi Aç").html('<i class="bi bi-unlock"></i>');
+                        } else {
+                            badge.removeClass("bg-danger").addClass("bg-success").text("Aktif");
+                            btn.removeClass("btn-success").addClass("btn-warning").attr("title", "Hesabı Kilitle").html('<i class="bi bi-lock"></i>');
+                        }
+                    } else {
+                        alert(res.message);
+                    }
+                });
+            });
+
+            $(".btn-delete-user").click(function () {
+                const userId = $(this).data("user-id");
+                if (!confirm("Bu kullanıcıyı ve bağlı sepet/favori/kayıt/yorum verilerini silmek istediğinize emin misiniz?")) {
+                    return;
+                }
+
+                $.post("/Admin/DeleteUserAjax", {
+                    __RequestVerificationToken: token,
+                    userId: userId
+                }, function (res) {
+                    if (res.success) {
+                        $("#user-row-" + userId).fadeOut(300, function () {
+                            $(this).remove();
+                            const countEl = $("#user-total-count");
+                            countEl.text(Math.max(0, parseInt(countEl.text(), 10) - 1));
+                        });
+                    } else {
+                        alert(res.message);
+                    }
+                });
+            });
+        });
+    </script>
+}

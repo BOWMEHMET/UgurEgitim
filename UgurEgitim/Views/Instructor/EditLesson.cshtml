@@ -1,0 +1,65 @@
+﻿@model UgurEgitim.ViewModels.LessonViewModel
+
+@{
+    ViewData["Title"] = "Dersi Düzenle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-warning text-dark py-3">
+                <h5 class="mb-0">@ViewBag.CourseTitle — Dersi Düzenle</h5>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="EditLesson" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Id" />
+                    <input type="hidden" asp-for="CourseId" />
+
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label fw-bold"></label>
+                        <input asp-for="Title" class="form-control" />
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="OrderIndex" class="form-label fw-bold"></label>
+                            <input asp-for="OrderIndex" type="number" class="form-control" />
+                            <span asp-validation-for="OrderIndex" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="DurationMinutes" class="form-label fw-bold"></label>
+                            <input asp-for="DurationMinutes" type="number" class="form-control" />
+                            <span asp-validation-for="DurationMinutes" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="VideoUrl" class="form-label fw-bold"></label>
+                        <input asp-for="VideoUrl" class="form-control" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="TextContent" class="form-label fw-bold"></label>
+                        <textarea asp-for="TextContent" rows="5" class="form-control"></textarea>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input asp-for="IsFreePreview" class="form-check-input" />
+                        <label asp-for="IsFreePreview" class="form-check-label fw-semibold"></label>
+                    </div>
+
+                    <div class="d-flex justify-content-between border-top pt-3">
+                        <a asp-action="CourseLessons" asp-route-courseId="@Model.CourseId" class="btn btn-outline-secondary">İptal</a>
+                        <button type="submit" class="btn btn-warning px-4 fw-semibold">Güncelle</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

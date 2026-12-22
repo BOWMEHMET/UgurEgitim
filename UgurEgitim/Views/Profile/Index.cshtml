@@ -1,0 +1,145 @@
+﻿@model UgurEgitim.ViewModels.ProfileViewModel
+
+@{
+    ViewData["Title"] = "Profilim";
+    var roleText = Model.Role switch
+    {
+        "Admin" => "Admin (Yönetici)",
+        "Instructor" => "Eğitmen",
+        "User" => "Öğrenci",
+        _ => Model.Role
+    };
+    var initials = string.IsNullOrWhiteSpace(Model.FullName)
+        ? "U"
+        : string.Concat(Model.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+}
+
+<div class="row g-4">
+    <!-- Sol Özet Kartı -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm text-center p-4">
+            <div class="d-flex justify-content-center mb-3">
+                @if (!string.IsNullOrEmpty(Model.ProfileImageUrl))
+                {
+                    <img src="@Model.ProfileImageUrl" alt="@Model.FullName" class="avatar-circle-lg shadow-sm" />
+                }
+                else
+                {
+                    <div class="avatar-circle-lg d-flex align-items-center justify-content-center bg-dark text-white fw-bold fs-1 shadow-sm">
+                        @initials
+                    </div>
+                }
+            </div>
+            <h5 class="fw-bold mb-0">@Model.FullName</h5>
+            <p class="text-muted small mb-2">@@@Model.UserName · @Model.Email</p>
+            <span class="badge bg-primary mx-auto mb-3">@roleText</span>
+
+            @if (!string.IsNullOrEmpty(Model.ProfileImageUrl))
+            {
+                <form asp-action="RemovePhoto" method="post" class="mb-3">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                        <i class="bi bi-trash me-1"></i>Fotoğrafı Kaldır
+                    </button>
+                </form>
+            }
+
+            <div class="border-top pt-3 text-start small text-muted">
+                <div class="d-flex justify-content-between mb-1">
+                    <span>Kayıt Tarihi</span>
+                    <strong class="text-dark">@Model.CreatedDate.ToString("dd.MM.yyyy HH:mm")</strong>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>Son Aktif</span>
+                    <strong class="text-dark">@(Model.LastActiveDate.HasValue? Model.LastActiveDate.Value.ToString("dd.MM.yyyy HH:mm") : "-")</strong>
+                </div>
+            </div>
+
+            <div class="d-grid gap-2 mt-4">
+                <a asp-action="ChangePassword" class="btn btn-outline-dark btn-sm">
+                    <i class="bi bi-key me-1"></i>Şifre Değiştir
+                </a>
+                <a asp-controller="Home" asp-action="MyCourses" class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-play-btn me-1"></i>Kayıtlı Eğitimlerim (@Model.EnrolledCount)
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sağ Profil Güncelleme Formu ve İstatistikler -->
+    <div class="col-lg-8">
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm text-center p-3">
+                    <div class="fs-4 fw-bold text-success">@Model.EnrolledCount</div>
+                    <div class="small text-muted">Kayıtlı Eğitim</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm text-center p-3">
+                    <div class="fs-4 fw-bold text-danger">@Model.FavoriteCount</div>
+                    <div class="small text-muted">Favori</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm text-center p-3">
+                    <div class="fs-4 fw-bold text-primary">@Model.CartCount</div>
+                    <div class="small text-muted">Sepette</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card border-0 shadow-sm text-center p-3">
+                    <div class="fs-4 fw-bold text-warning">@Model.ReviewCount</div>
+                    <div class="small text-muted">Yorum</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-person-gear me-2 text-brand"></i>Profil Bilgilerini Güncelle</h5>
+            </div>
+            <div class="card-body p-4">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                <form asp-action="Index" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label asp-for="FullName" class="form-label fw-bold"></label>
+                        <input asp-for="FullName" class="form-control" />
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Kullanıcı Adı</label>
+                            <input value="@Model.UserName" class="form-control bg-light" readonly />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">E-Posta</label>
+                            <input value="@Model.Email" class="form-control bg-light" readonly />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ProfileImageFile" class="form-label fw-bold"></label>
+                        <input asp-for="ProfileImageFile" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp,.gif" />
+                        <div class="form-text">İzin verilen formatlar: JPG, PNG, WEBP, GIF — en fazla 3 MB.</div>
+                        <span asp-validation-for="ProfileImageFile" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-end border-top pt-3">
+                        <button type="submit" class="btn btn-brand px-4 fw-semibold">
+                            <i class="bi bi-check-lg me-1"></i>Bilgileri Kaydet
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

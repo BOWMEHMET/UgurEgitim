@@ -1,21 +1,28 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Microsoft.AspNetCore.Identity;
+using System.ComponentModel.DataAnnotations;
 
 namespace UgurEgitim.Models
 {
-    public class AppUser
+    public class AppUser : IdentityUser
     {
-        public int Id { get; set; }
-
         [Required(ErrorMessage = "Ad Soyad zorunludur.")]
+        [StringLength(100)]
+        [Display(Name = "Ad Soyad")]
         public string FullName { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Kullanıcı adı zorunludur.")]
-        public string Username { get; set; } = string.Empty;
+        [Display(Name = "Profil Görseli")]
+        public string? ProfileImageUrl { get; set; }
 
-        [Required(ErrorMessage = "Şifre zorunludur.")]
-        public string Password { get; set; } = string.Empty;
+        [Display(Name = "Kayıt Tarihi")]
+        public DateTime CreatedDate { get; set; } = DateTime.Now;
 
-        // "Admin" veya "User" değerini tutacak
-        public string Role { get; set; } = "User";
+        [Display(Name = "Son Aktif Tarihi")]
+        public DateTime? LastActiveDate { get; set; }
+
+        public ICollection<Course> CreatedCourses { get; set; } = new List<Course>();
+        public ICollection<CartItem> CartItems { get; set; } = new List<CartItem>();
+        public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
+        public ICollection<Enrollment> Enrollments { get; set; } = new List<Enrollment>();
+        public ICollection<Review> Reviews { get; set; } = new List<Review>();
     }
 }

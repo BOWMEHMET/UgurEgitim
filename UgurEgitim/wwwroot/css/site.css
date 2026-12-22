@@ -1,22 +1,239 @@
-html {
-  font-size: 14px;
-}
-
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+﻿:root {
+    --ue-brand: #5624d0;
+    --ue-brand-dark: #401b9c;
+    --ue-ink: #1c1d1f;
+    --ue-muted: #6a6f73;
+    --ue-surface: #f7f9fa;
+    --ue-border: #e4e7ec;
 }
 
 html {
-  position: relative;
-  min-height: 100%;
+    font-size: 15px;
+    position: relative;
+    min-height: 100%;
 }
 
 body {
-  margin-bottom: 60px;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--ue-ink);
+    background-color: var(--ue-surface);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Buton ve marka uyumu */
+.text-brand {
+    color: var(--ue-brand) !important;
+}
+
+.btn-brand {
+    background-color: var(--ue-brand);
+    border-color: var(--ue-brand);
+    color: #fff;
+}
+
+    .btn-brand:hover,
+    .btn-brand:focus {
+        background-color: var(--ue-brand-dark);
+        border-color: var(--ue-brand-dark);
+        color: #fff;
+    }
+
+.hero-banner {
+    background: linear-gradient(135deg, #1c1d1f 0%, #3b1c71 60%, #5624d0 100%);
+    color: #ffffff;
+    border-radius: 16px;
+}
+
+/* Navbar */
+.navbar-main .nav-link {
+    border-radius: 8px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+    .navbar-main .nav-link:hover {
+        background-color: #f1effb;
+        color: var(--ue-brand) !important;
+    }
+
+    .navbar-main .nav-link.active {
+        background-color: #efeafb;
+        color: var(--ue-brand) !important;
+    }
+
+/* Eğitim Kartları */
+.course-card {
+    border: 1px solid var(--ue-border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    background-color: #ffffff;
+}
+
+    .course-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 28px rgba(28, 29, 31, 0.1) !important;
+    }
+
+.course-card-img {
+    height: 190px;
+    width: 100%;
+    object-fit: cover;
+}
+
+.fav-fab {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    transition: transform 0.15s ease;
+}
+
+    .fav-fab:hover {
+        transform: scale(1.08);
+        background: #ffffff;
+    }
+
+/* Yıldız puanları */
+.star-rating {
+    color: #b4690e;
+    font-size: 0.9rem;
+}
+
+/* Avatar */
+.avatar-circle {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid var(--ue-border);
+}
+
+.avatar-circle-lg {
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid var(--ue-border);
+}
+
+/* Ders listesi */
+.lesson-item {
+    border: 1px solid var(--ue-border);
+    border-radius: 10px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+    .lesson-item:hover {
+        background-color: #f8f6ff;
+        border-color: #cbbaf7;
+    }
+
+    .lesson-item.active {
+        background-color: #efeafb;
+        border-color: var(--ue-brand);
+    }
+
+/* Admin Panel Layout (Mobil ve Masaüstü Uyumlu) */
+.admin-wrapper {
+    display: flex;
+    min-height: 100vh;
+}
+
+.admin-sidebar {
+    width: 265px;
+    min-height: 100vh;
+    background: #1c1d1f;
+    color: #d1d7dc;
+    flex-shrink: 0;
+    z-index: 1045;
+}
+
+    .admin-sidebar .nav-link {
+        color: #d1d7dc;
+        border-radius: 8px;
+        padding: 9px 14px;
+        margin-bottom: 3px;
+        font-size: 0.92rem;
+        font-weight: 500;
+        transition: all 0.15s ease-in-out;
+    }
+
+        .admin-sidebar .nav-link:hover,
+        .admin-sidebar .nav-link.active {
+            background-color: var(--ue-brand);
+            color: #ffffff;
+        }
+
+    .admin-sidebar .brand-box {
+        border-bottom: 1px solid #35383c;
+        padding: 18px 20px;
+    }
+
+.admin-content {
+    flex-grow: 1;
+    min-width: 0;
+    background-color: #f4f6f9;
+}
+
+.admin-topbar {
+    background: #ffffff;
+    border-bottom: 1px solid var(--ue-border);
+    padding: 12px 24px;
+}
+
+.admin-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 1040;
+}
+
+    .admin-backdrop.show {
+        display: block;
+    }
+
+.stat-card {
+    border: 0;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.045);
+    transition: transform 0.15s ease;
+}
+
+    .stat-card:hover {
+        transform: translateY(-2px);
+    }
+
+.stat-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+}
+
+@media (max-width: 991.98px) {
+    .admin-sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        transform: translateX(-100%);
+        transition: transform 0.25s ease-in-out;
+        overflow-y: auto;
+    }
+
+        .admin-sidebar.show {
+            transform: translateX(0);
+        }
+
+    .admin-topbar {
+        padding: 10px 14px;
+    }
 }

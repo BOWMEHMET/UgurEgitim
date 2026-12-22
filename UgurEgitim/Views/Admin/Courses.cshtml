@@ -1,0 +1,160 @@
+﻿@model List<UgurEgitim.ViewModels.CourseCardViewModel>
+
+@{
+    ViewData["Title"] = "Eğitimler ve Dersler";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var categories = ViewBag.Categories as List<SelectListItem> ?? new();
+    var creators = ViewBag.Creators as List<SelectListItem> ?? new();
+}
+
+@Html.AntiForgeryToken()
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <p class="text-muted mb-0">Tüm eğitimleri, müfredat derslerini ve yayın durumlarını buradan yönetebilirsiniz.</p>
+    <a asp-action="CreateCourse" class="btn btn-success">
+        <i class="bi bi-plus-lg me-1"></i>Yeni Eğitim Ekle
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form asp-action="Courses" method="get" class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <input type="text" name="search" value="@ViewBag.SearchQuery" class="form-control" placeholder="Eğitim adı veya eğitmen ara..." />
+            </div>
+            <div class="col-md-3">
+                <select name="categoryId" class="form-select">
+                    <option value="">Tüm Kategoriler</option>
+                    @foreach (var cat in categories)
+                    {
+                        <option value="@cat.Value" selected="@(ViewBag.SelectedCategoryId?.ToString() == cat.Value)">@cat.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="creatorId" class="form-select">
+                    <option value="">Tüm Oluşturanlar</option>
+                    @foreach (var creator in creators)
+                    {
+                        <option value="@creator.Value" selected="@(ViewBag.SelectedCreatorId == creator.Value)">@creator.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-primary w-100">Filtrele</button>
+                <a asp-action="Courses" class="btn btn-outline-secondary" title="Temizle"><i class="bi bi-x-lg"></i></a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h6 class="mb-0 fw-bold">Toplam <span id="course-total-count">@Model.Count</span> Eğitim Listeleniyor</h6>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th style="width: 80px;">Görsel</th>
+                    <th>Eğitim Adı</th>
+                    <th>Kategori</th>
+                    <th>Oluşturan</th>
+                    <th>Fiyat</th>
+                    <th class="text-center">Ders / Kayıt / Puan</th>
+                    <th>Durum</th>
+                    <th style="width: 210px;">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">Gösterilecek eğitim bulunamadı.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr id="course-row-@item.Id">
+                            <td class="text-center">
+                                @if (!string.IsNullOrEmpty(item.ImageUrl))
+                                {
+                                    <img src="@item.ImageUrl" alt="@item.Title" class="img-thumbnail" style="width: 65px; height: 42px; object-fit: cover;" />
+                                }
+                                else
+                                {
+                                    <span class="badge bg-light text-dark border">Yok</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="fw-bold">@item.Title</div>
+                                <small class="text-muted">@item.Level · @item.TotalDurationMinutes dk</small>
+                            </td>
+                            <td>
+                                <span class="badge bg-info text-dark">@item.CategoryName</span>
+                                @if (!item.CategoryIsActive)
+                                {
+                                    <span class="badge bg-secondary d-block mt-1">Kategori Pasif</span>
+                                }
+                            </td>
+                            <td class="small fw-semibold">@item.CreatorName</td>
+                            <td class="fw-bold text-success">@item.Price.ToString("C2")</td>
+                            <td class="text-center">
+                                <span class="badge bg-dark" title="Ders">@item.LessonCount</span>
+                                <span class="badge bg-success" title="Kayıt">@item.EnrollmentCount</span>
+                                <span class="badge bg-warning text-dark" title="Ortalama Puan">★ @(item.ReviewCount > 0 ? item.AverageRating.ToString("0.0") : "-")</span>
+                            </td>
+                            <td>
+                                <span class="badge @(item.IsActive ? "bg-success" : "bg-secondary")">@(item.IsActive ? "Aktif" : "Pasif")</span>
+                            </td>
+                            <td>
+                                <a asp-controller="Home" asp-action="Details" asp-route-id="@item.Id" target="_blank" class="btn btn-outline-primary btn-sm" title="Önizle">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a asp-action="CourseLessons" asp-route-courseId="@item.Id" class="btn btn-info btn-sm text-dark" title="Dersler / Müfredat">
+                                    <i class="bi bi-list-ol"></i>
+                                </a>
+                                <a asp-action="EditCourse" asp-route-id="@item.Id" class="btn btn-warning btn-sm" title="Düzenle">
+                                    <i class="bi bi-pencil-square"></i>
+                                </a>
+                                <button type="button" class="btn btn-danger btn-sm btn-delete-course" data-id="@item.Id" title="Sil">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const token = $('input[name="__RequestVerificationToken"]').val();
+
+            $(".btn-delete-course").click(function () {
+                const courseId = $(this).data("id");
+                if (!confirm("Bu eğitimi ve bağlı ders/kayıt/sepet/favori/yorum verilerini silmek istediğinize emin misiniz?")) return;
+
+                $.post("/Admin/DeleteCourseAjax", {
+                    __RequestVerificationToken: token,
+                    id: courseId
+                }, function (res) {
+                    if (res.success) {
+                        $("#course-row-" + courseId).fadeOut(300, function () {
+                            $(this).remove();
+                            const c = $("#course-total-count");
+                            c.text(Math.max(0, parseInt(c.text(), 10) - 1));
+                        });
+                    } else {
+                        alert(res.message);
+                    }
+                });
+            });
+        });
+    </script>
+}

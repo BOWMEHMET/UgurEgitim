@@ -6,7 +6,7 @@ namespace UgurEgitim.Repositories
 {
     public class Repository<T> : IRepository<T> where T : class
     {
-        protected readonly AppDbContext _context;
+        private readonly AppDbContext _context;
         private readonly DbSet<T> _dbSet;
 
         public Repository(AppDbContext context)
@@ -15,24 +15,44 @@ namespace UgurEgitim.Repositories
             _dbSet = _context.Set<T>();
         }
 
-        public List<T> GetAll()
+        public List<T> GetAll(Expression<Func<T, bool>>? filter = null, string? includeProperties = null)
         {
-            return _dbSet.ToList();
+            IQueryable<T> query = _dbSet;
+
+            if (filter != null)
+            {
+                query = query.Where(filter);
+            }
+
+            if (!string.IsNullOrWhiteSpace(includeProperties))
+            {
+                foreach (var includeProp in includeProperties.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    query = query.Include(includeProp.Trim());
+                }
+            }
+
+            return query.ToList();
         }
 
-        public List<T> GetAll(Expression<Func<T, bool>> filter)
+        public T? Get(Expression<Func<T, bool>> filter, string? includeProperties = null)
         {
-            return _dbSet.Where(filter).ToList();
+            IQueryable<T> query = _dbSet;
+
+            if (!string.IsNullOrWhiteSpace(includeProperties))
+            {
+                foreach (var includeProp in includeProperties.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    query = query.Include(includeProp.Trim());
+                }
+            }
+
+            return query.FirstOrDefault(filter);
         }
 
         public T? GetById(int id)
         {
             return _dbSet.Find(id);
-        }
-
-        public T? Get(Expression<Func<T, bool>> filter)
-        {
-            return _dbSet.FirstOrDefault(filter);
         }
 
         public void Add(T entity)
@@ -51,6 +71,16 @@ namespace UgurEgitim.Repositories
         {
             _dbSet.Remove(entity);
             _context.SaveChanges();
+        }
+
+        public bool Any(Expression<Func<T, bool>> filter)
+        {
+            return _dbSet.Any(filter);
+        }
+
+        public int Count(Expression<Func<T, bool>>? filter = null)
+        {
+            return filter == null ? _dbSet.Count() : _dbSet.Count(filter);
         }
     }
 }

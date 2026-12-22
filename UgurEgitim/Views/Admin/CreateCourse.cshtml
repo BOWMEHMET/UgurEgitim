@@ -1,0 +1,149 @@
+﻿@model UgurEgitim.ViewModels.CourseFormViewModel
+
+@{
+    ViewData["Title"] = "Yeni Eğitim Ekle";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-success text-white py-3">
+                <h5 class="mb-0"><i class="bi bi-plus-circle me-2"></i>Yeni Eğitim Kaydı Oluştur</h5>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="CreateCourse" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Title" class="form-label fw-bold"></label>
+                            <input asp-for="Title" class="form-control" placeholder="Örn: Sıfırdan ASP.NET Core MVC Eğitimi" />
+                            <span asp-validation-for="Title" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="CategoryId" class="form-label fw-bold"></label>
+                            <div class="input-group">
+                                <select asp-for="CategoryId" asp-items="Model.Categories" id="course-category-select" class="form-select">
+                                    <option value="">-- Kategori Seçiniz --</option>
+                                </select>
+                                <button type="button" class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#quickCategoryModal" title="Yeni Kategori Ekle">
+                                    <i class="bi bi-plus-lg"></i> Yeni
+                                </button>
+                            </div>
+                            <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="Price" class="form-label fw-bold"></label>
+                            <input asp-for="Price" type="number" step="0.01" class="form-control" placeholder="Örn: 450.00" />
+                            <span asp-validation-for="Price" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="Level" class="form-label fw-bold"></label>
+                            <select asp-for="Level" class="form-select">
+                                <option value="Tüm Seviyeler">Tüm Seviyeler</option>
+                                <option value="Başlangıç">Başlangıç</option>
+                                <option value="Orta Seviye">Orta Seviye</option>
+                                <option value="İleri Seviye">İleri Seviye</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="ImageFile" class="form-label fw-bold"></label>
+                            <input asp-for="ImageFile" type="file" class="form-control" accept="image/*" />
+                            <span asp-validation-for="ImageFile" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ShortDescription" class="form-label fw-bold"></label>
+                        <input asp-for="ShortDescription" class="form-control" placeholder="Kart üzerinde görünecek tek cümlelik özet..." />
+                        <span asp-validation-for="ShortDescription" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label fw-bold"></label>
+                        <textarea asp-for="Description" rows="5" class="form-control" placeholder="Eğitim müfredatı, kazanımlar ve detaylı açıklama..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input asp-for="IsActive" class="form-check-input" />
+                        <label asp-for="IsActive" class="form-check-label fw-semibold"></label>
+                    </div>
+
+                    <div class="d-flex justify-content-between border-top pt-3">
+                        <a asp-action="Courses" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left me-1"></i>Listeye Dön
+                        </a>
+                        <button type="submit" class="btn btn-success px-4">
+                            <i class="bi bi-check-lg me-1"></i>Eğitimi Kaydet
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Formdan Çıkmadan Hızlı Kategori Ekleme Penceresi (Modal) -->
+<div class="modal fade" id="quickCategoryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h6 class="modal-title fw-bold">Hızlı Yeni Kategori Ekle</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Kategori Adı</label>
+                    <input type="text" id="quick-cat-name" class="form-control" placeholder="Örn: Siber Güvenlik" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label fw-bold">Açıklama (İsteğe Bağlı)</label>
+                    <input type="text" id="quick-cat-desc" class="form-control" placeholder="Kısa kategori açıklaması..." />
+                </div>
+                <div id="quick-cat-error" class="text-danger small"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">İptal</button>
+                <button type="button" id="btn-quick-add-cat" class="btn btn-success btn-sm">Kategoriyi Ekle ve Seç</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(document).ready(function () {
+            $("#btn-quick-add-cat").click(function () {
+                const token = $('input[name="__RequestVerificationToken"]').val();
+                const name = $("#quick-cat-name").val();
+                const desc = $("#quick-cat-desc").val();
+
+                $.post("/Admin/QuickAddCategoryAjax", {
+                    __RequestVerificationToken: token,
+                    name: name,
+                    description: desc
+                }, function (res) {
+                    if (res.success) {
+                        const select = $("#course-category-select");
+                        select.append(new Option(res.category.name, res.category.id, true, true));
+                        $("#quick-cat-name").val("");
+                        $("#quick-cat-desc").val("");
+                        $("#quick-cat-error").text("");
+                        bootstrap.Modal.getInstance(document.getElementById("quickCategoryModal")).hide();
+                    } else {
+                        $("#quick-cat-error").text(res.message);
+                    }
+                });
+            });
+        });
+    </script>
+}
